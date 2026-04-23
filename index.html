@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中英词汇选择题: 宝可梦对战</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 玩家斜向攻击冲刺 */
+        @keyframes attackDash {
+            0% { transform: translate(0, 0) scale(1); }
+            40% { transform: translate(120px, -60px) scale(1.1); }
+            50% { transform: translate(120px, -60px) scale(1.1); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+        .anim-attack { animation: attackDash 0.6s ease-in-out; }
+
+        /* 敌人反击冲刺 */
+        @keyframes enemyAttackDash {
+            0% { transform: translate(0, 0) scale(1); }
+            40% { transform: translate(-100px, 40px) scale(1.1); }
+            50% { transform: translate(-100px, 40px) scale(1.1); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+        .anim-enemy-attack { animation: enemyAttackDash 0.6s ease-in-out; }
+
+        /* 怪物受伤震动与闪烁 */
+        @keyframes damageShake {
+            0%, 100% { transform: translateX(0); filter: brightness(1) drop-shadow(0 0 0 rgba(0,0,0,0)); }
+            20% { transform: translateX(-15px); filter: brightness(1.5) sepia(1) hue-rotate(-50deg) saturate(5) drop-shadow(0 0 10px red); }
+            40% { transform: translateX(15px); filter: brightness(1.5) sepia(1) hue-rotate(-50deg) saturate(5); }
+            60% { transform: translateX(-15px); filter: brightness(1.5) sepia(1) hue-rotate(-50deg) saturate(5); }
+            80% { transform: translateX(15px); filter: brightness(1.5) sepia(1) hue-rotate(-50deg) saturate(5); }
+        }
+        .anim-damage { animation: damageShake 0.5s ease-in-out; }
+        
+        /* 怪物被击败消失 */
+        @keyframes faint {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(50px); }
+        }
+        .anim-faint { animation: faint 0.8s forwards; }
+
+        /* 药水回血特效 */
+        @keyframes healGlow {
+            0%, 100% { filter: brightness(1) drop-shadow(0 0 0 rgba(34,197,94,0)); }
+            50% { filter: brightness(1.3) drop-shadow(0 0 20px rgba(34,197,94,1)); }
+        }
+        .anim-heal { animation: healGlow 1s ease-in-out; }
+
+        /* 获得道具特效弹跳 */
+        @keyframes itemPop {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .anim-item-pop { animation: itemPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        /* UI 震动 */
+        @keyframes uiShake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .anim-ui-shake { animation: uiShake 0.4s; }
+
+        /* 第一人称抛出精灵球 (从屏幕底部中间抛向左侧站台) */
+        @keyframes throwBall {
+            0% { transform: translate(150px, 150px) rotate(0deg) scale(2.5); opacity: 1; }
+            40% { transform: translate(50px, -80px) rotate(360deg) scale(1.5); }
+            100% { transform: translate(0px, 0px) rotate(720deg) scale(1); opacity: 1; }
+        }
+        .anim-throw { animation: throwBall 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+
+        /* 宝可梦闪亮登场 */
+        @keyframes spawnFlash {
+            0% { transform: scale(0); filter: brightness(3) drop-shadow(0 0 20px white); opacity: 0; }
+            40% { transform: scale(1.2); filter: brightness(2) drop-shadow(0 0 20px white); opacity: 1; }
+            100% { transform: scale(1); filter: brightness(1) drop-shadow(0 10px 10px rgba(0,0,0,0.6)); opacity: 1; }
+        }
+        .anim-spawn { animation: spawnFlash 0.8s ease-out forwards; }
+
+        /* 新增：通关皮卡丘跳出彩蛋 */
+        @keyframes pikaJump {
+            0% { transform: translateY(150px) scale(0.5); opacity: 0; }
+            60% { transform: translateY(-30px) scale(1.6); opacity: 1; }
+            100% { transform: translateY(0) scale(1.5); opacity: 1; }
+        }
+        .anim-pika-jump { animation: pikaJump 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+
+        /* ================= 山洞动态背景特效 ================= */
+        @keyframes panCave {
+            0% { background-position: 0% center; }
+            50% { background-position: 100% center; }
+            100% { background-position: 0% center; }
+        }
+        .anim-pan-cave { animation: panCave 60s linear infinite; }
+
+        /* 荧光粒子向上漂浮 */
+        @keyframes floatDust {
+            0% { transform: translateY(50px) translateX(0px); opacity: 0; }
+            20% { opacity: 0.8; }
+            80% { opacity: 0.8; }
+            100% { transform: translateY(-250px) translateX(30px); opacity: 0; }
+        }
+        .anim-float-1 { animation: floatDust 7s infinite linear 0s; }
+        .anim-float-2 { animation: floatDust 10s infinite linear 2s; }
+        .anim-float-3 { animation: floatDust 8s infinite linear 4s; }
+        .anim-float-4 { animation: floatDust 12s infinite linear 1s; }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .pixel-art {
+            image-rendering: -webkit-optimize-contrast; 
+            image-rendering: -moz-crisp-edges;          
+            image-rendering: -o-crisp-edges;            
+            image-rendering: crisp-edges;               
+            image-rendering: pixelated;                 
+            -ms-interpolation-mode: nearest-neighbor;   
+        }
+
+        input[type=range] {
+            accent-color: #3b82f6;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 h-screen w-full flex items-center justify-center font-sans overflow-hidden">
+
+    <div id="game-container" class="w-full max-w-4xl h-[90vh] max-h-[850px] bg-white rounded-2xl shadow-[0_0_40px_rgba(0,0,0,0.8)] flex flex-col relative overflow-hidden border-4 border-black">
+        
+        <!-- ================= 声音控制面板 (移至正上方居中，绝不挡血条) ================= -->
+        <div class="absolute top-2 left-1/2 -translate-x-1/2 sm:top-4 z-[200] flex flex-col items-center gap-2">
+            <!-- 圆形切换按钮 -->
+            <button onclick="toggleAudioPanel()" class="bg-blue-500 hover:bg-blue-600 text-white w-10 h-10 sm:w-12 sm:h-12 rounded-full shadow-[0_4px_0_#1e3a8a] active:shadow-[0_0px_0_#1e3a8a] active:translate-y-[4px] border-2 border-white flex items-center justify-center text-xl sm:text-2xl z-10 transition-transform">
+                🎵
+            </button>
+            <!-- 隐藏的控制条 (点击后向下弹出) -->
+            <div id="audio-controls" class="hidden bg-white/90 backdrop-blur-sm px-4 py-2 rounded-full shadow-lg border-2 border-gray-300 items-center gap-3 transition-all duration-300 origin-top">
+                <button id="mute-btn" onclick="toggleMute()" class="text-xl hover:scale-110 active:scale-95 transition-transform" title="开启/关闭声音">
+                    🔊
+                </button>
+                <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.5" oninput="changeVolume(this.value)" class="w-20 sm:w-24">
+            </div>
+        </div>
+
+        <!-- 选角画面 -->
+        <div id="character-select-screen" class="absolute inset-0 bg-gray-900 z-[100] flex flex-col items-center justify-center text-center p-6 bg-[url('https://play.pokemonshowdown.com/sprites/gen6bg/cave.png')] bg-cover bg-center before:content-[''] before:absolute before:inset-0 before:bg-black/70 transition-opacity duration-500">
+            <div class="relative z-10 w-full max-w-2xl flex flex-col items-center">
+                <h1 class="text-4xl sm:text-5xl font-black text-yellow-400 mb-8 drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)] tracking-widest">选择你的搭档！</h1>
+                
+                <div class="grid grid-cols-2 gap-4 sm:gap-6 w-full">
+                    <button onclick="startGame('Pikachu', 'https://play.pokemonshowdown.com/sprites/xyani-back/pikachu.gif', 'https://play.pokemonshowdown.com/audio/cries/pikachu.mp3')" class="bg-white/90 hover:bg-white border-4 border-yellow-400 rounded-2xl p-4 flex flex-col items-center shadow-[0_6px_0_#ca8a04] active:shadow-[0_0px_0_#ca8a04] active:translate-y-[6px] transition-all group">
+                        <div class="h-24 flex items-center justify-center mb-2">
+                            <img src="https://play.pokemonshowdown.com/sprites/xyani/pikachu.gif" class="pixel-art h-16 group-hover:scale-125 transition-transform" alt="Pikachu">
+                        </div>
+                        <span class="font-black text-gray-800 text-lg uppercase tracking-wide">Pikachu</span>
+                    </button>
+                    <button onclick="startGame('Greninja', 'https://play.pokemonshowdown.com/sprites/xyani-back/greninja.gif', 'https://play.pokemonshowdown.com/audio/cries/greninja.mp3')" class="bg-white/90 hover:bg-white border-4 border-blue-500 rounded-2xl p-4 flex flex-col items-center shadow-[0_6px_0_#2563eb] active:shadow-[0_0px_0_#2563eb] active:translate-y-[6px] transition-all group">
+                        <div class="h-24 flex items-center justify-center mb-2">
+                            <img src="https://play.pokemonshowdown.com/sprites/xyani/greninja.gif" class="pixel-art h-20 group-hover:scale-125 transition-transform" alt="Greninja">
+                        </div>
+                        <span class="font-black text-gray-800 text-lg uppercase tracking-wide">Greninja</span>
+                    </button>
+                    <button onclick="startGame('Lucario', 'https://play.pokemonshowdown.com/sprites/xyani-back/lucario.gif', 'https://play.pokemonshowdown.com/audio/cries/lucario.mp3')" class="bg-white/90 hover:bg-white border-4 border-cyan-500 rounded-2xl p-4 flex flex-col items-center shadow-[0_6px_0_#0891b2] active:shadow-[0_0px_0_#0891b2] active:translate-y-[6px] transition-all group">
+                        <div class="h-24 flex items-center justify-center mb-2">
+                            <img src="https://play.pokemonshowdown.com/sprites/xyani/lucario.gif" class="pixel-art h-20 group-hover:scale-125 transition-transform" alt="Lucario">
+                        </div>
+                        <span class="font-black text-gray-800 text-lg uppercase tracking-wide">Lucario</span>
+                    </button>
+                    <button onclick="startGame('Charizard', 'https://play.pokemonshowdown.com/sprites/xyani-back/charizard.gif', 'https://play.pokemonshowdown.com/audio/cries/charizard.mp3')" class="bg-white/90 hover:bg-white border-4 border-red-500 rounded-2xl p-4 flex flex-col items-center shadow-[0_6px_0_#dc2626] active:shadow-[0_0px_0_#dc2626] active:translate-y-[6px] transition-all group">
+                        <div class="h-24 flex items-center justify-center mb-2">
+                            <img src="https://play.pokemonshowdown.com/sprites/xyani/charizard.gif" class="pixel-art h-20 group-hover:scale-125 transition-transform" alt="Charizard">
+                        </div>
+                        <span class="font-black text-gray-800 text-lg uppercase tracking-wide">Charizard</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第一层：战斗画面层 (山洞动态主题) -->
+        <div id="scene-layer" class="relative h-[50%] w-full overflow-hidden shrink-0 bg-gray-900 bg-[url('https://play.pokemonshowdown.com/sprites/gen6bg/cave.png')] bg-cover anim-pan-cave">
+            
+            <!-- 山洞荧光粒子 -->
+            <div class="absolute inset-0 overflow-hidden pointer-events-none z-10">
+                <div class="w-2 h-2 bg-yellow-200 rounded-full opacity-0 absolute bottom-0 left-[10%] anim-float-1 drop-shadow-[0_0_5px_yellow]"></div>
+                <div class="w-3 h-3 bg-blue-300 rounded-full opacity-0 absolute bottom-0 left-[30%] anim-float-2 drop-shadow-[0_0_8px_blue]"></div>
+                <div class="w-1.5 h-1.5 bg-yellow-100 rounded-full opacity-0 absolute bottom-0 left-[60%] anim-float-3 drop-shadow-[0_0_4px_yellow]"></div>
+                <div class="w-2.5 h-2.5 bg-purple-300 rounded-full opacity-0 absolute bottom-0 left-[85%] anim-float-4 drop-shadow-[0_0_6px_purple]"></div>
+            </div>
+
+            <div class="absolute inset-0 bg-black/20 pointer-events-none"></div>
+
+            <div class="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2 z-30">
+                <div class="bg-black/60 text-white px-4 py-1 rounded-full text-xs sm:text-sm font-bold tracking-widest border-2 border-gray-400">
+                    WAVE <span id="level-display">1</span> / 20
+                </div>
+                <div class="bg-black/60 text-yellow-400 px-3 py-1 rounded-full text-xs sm:text-sm font-bold border-2 border-yellow-500">
+                    🔥连击: <span id="combo-display">0</span>/3
+                </div>
+            </div>
+
+            <div class="absolute top-2 sm:top-4 left-2 sm:left-4 bg-[#f8f8f8] border-[3px] border-gray-800 p-1.5 sm:p-2 rounded-xl w-[45%] max-w-[220px] shadow-[3px_3px_0_rgba(0,0,0,0.6)] z-30 flex flex-col">
+                <div class="flex justify-between items-end mb-1 px-1">
+                    <span id="player-name-display" class="font-bold text-blue-700 uppercase tracking-wide text-[11px] sm:text-sm truncate mr-1">Player</span>
+                    <span id="player-level" class="text-[9px] sm:text-xs font-bold text-gray-600 shrink-0">Lv.50</span>
+                </div>
+                <div class="w-full bg-gray-400 rounded-full h-2 sm:h-3 border-[2px] border-gray-700 overflow-hidden mb-1">
+                    <div id="player-hp-bar" class="bg-blue-500 h-full w-full shadow-[inset_0_-3px_0_rgba(0,0,0,0.2)] transition-all duration-300"></div>
+                </div>
+                
+                <button id="potion-btn" onclick="usePotion()" class="hidden self-start bg-green-500 hover:bg-green-600 text-white text-[10px] sm:text-xs px-2 py-0.5 mt-1 rounded-full shadow-sm font-bold border-2 border-green-700 active:translate-y-[2px] transition-all">
+                    🧪 伤药 (x<span id="potion-count">0</span>)
+                </button>
+            </div>
+
+            <div class="absolute top-20 sm:top-4 left-2 sm:left-auto sm:right-4 bg-[#f8f8f8] border-[3px] border-gray-800 p-1.5 sm:p-2 rounded-xl w-[45%] max-w-[220px] shadow-[3px_3px_0_rgba(0,0,0,0.6)] z-30">
+                <div class="flex justify-between items-end mb-1 px-1">
+                    <span id="enemy-name" class="font-bold text-red-600 uppercase tracking-wide text-[11px] sm:text-sm truncate mr-1">Monster</span>
+                    <span id="enemy-level" class="text-[9px] sm:text-xs font-bold text-gray-600 shrink-0">Lv.45</span>
+                </div>
+                <div class="w-full bg-gray-400 rounded-full h-2 sm:h-3 border-[2px] border-gray-700 overflow-hidden flex justify-end">
+                    <div id="enemy-hp-bar" class="bg-green-500 h-full w-full transition-all duration-500 ease-out origin-left shadow-[inset_0_-3px_0_rgba(0,0,0,0.2)]"></div>
+                </div>
+            </div>
+
+            <!-- 敌方站立台和角色 -->
+            <div class="absolute bottom-[30%] right-[8%] sm:right-[10%] w-[120px] sm:w-[160px] h-[35px] sm:h-[45px] bg-[#4b5563] rounded-[50%] border-[3px] border-[#374151] shadow-[inset_0_-5px_0_rgba(0,0,0,0.4)] z-10"></div>
+            <div class="absolute bottom-[33%] right-[12%] sm:right-[15%] w-24 sm:w-28 h-[120px] z-20 flex justify-center items-end">
+                <img id="enemy" src="" class="pixel-art max-h-full drop-shadow-[0_10px_10px_rgba(0,0,0,0.6)] transition-opacity" alt="Enemy Pokemon">
+            </div>
+
+            <!-- 玩家站立台和角色组 -->
+            <div class="absolute bottom-[2%] left-[5%] w-[160px] sm:w-[220px] h-[50px] sm:h-[60px] bg-[#4b5563] rounded-[50%] border-[4px] border-[#374151] shadow-[inset_0_-8px_0_rgba(0,0,0,0.4)] z-10"></div>
+            
+            <div class="absolute bottom-[5%] left-[10%] w-32 sm:w-44 h-[150px] z-20 flex justify-center items-end">
+                
+                <!-- 丢出的精灵球 (第一人称视角) -->
+                <img id="pokeball" src="https://play.pokemonshowdown.com/sprites/itemicons/poke-ball.png" class="absolute bottom-4 w-6 sm:w-8 hidden pixel-art z-40" alt="Pokeball">
+                
+                <!-- 玩家宝可梦 (初始隐藏) -->
+                <img id="player" src="" class="pixel-art max-h-full drop-shadow-[0_10px_10px_rgba(0,0,0,0.6)] opacity-0" alt="Player Pokemon">
+            </div>
+            
+            <!-- 特效文字 -->
+            <div id="hit-effect-enemy" class="absolute bottom-[40%] right-[20%] transform translate-x-1/2 text-5xl font-black text-yellow-400 drop-shadow-[0_0_15px_red] italic opacity-0 scale-50 transition-all duration-300 z-40 pointer-events-none">
+                K.O! 💥
+            </div>
+            <div id="hit-effect-player" class="absolute bottom-[20%] left-[25%] transform -translate-x-1/2 text-5xl font-black text-red-500 drop-shadow-[0_0_15px_black] italic opacity-0 scale-50 transition-all duration-300 z-40 pointer-events-none whitespace-nowrap">
+                OUCH! 💢
+            </div>
+            <div id="potion-effect" class="absolute bottom-[25%] left-[25%] transform -translate-x-1/2 text-3xl sm:text-4xl font-black text-green-400 drop-shadow-[0_0_10px_green] italic opacity-0 scale-50 transition-all duration-500 z-40 pointer-events-none whitespace-nowrap">
+                🧪 获得伤药!
+            </div>
+        </div>
+
+        <!-- 第二层：UI 问答操作层 -->
+        <div id="ui-layer" class="h-[50%] w-full bg-gray-800 p-3 flex flex-col relative border-t-[6px] border-black">
+            <div class="w-full h-full bg-white border-[6px] border-gray-300 rounded-xl p-3 sm:p-5 flex flex-col shadow-inner relative overflow-y-auto no-scrollbar">
+                
+                <div class="flex justify-between w-full mb-3 shrink-0 items-center">
+                    <button id="prev-btn" onclick="prevLevel()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs sm:text-sm py-1.5 px-3 rounded-lg font-bold shadow-sm active:translate-y-[2px] transition-all">◀ 上一题</button>
+                    
+                    <button id="show-answer-btn" onclick="showAnswer()" class="hidden bg-yellow-400 hover:bg-yellow-500 text-yellow-900 text-xs sm:text-sm px-4 py-1.5 rounded-full shadow-sm font-bold border-2 border-yellow-600 active:translate-y-[2px] transition-all whitespace-nowrap">
+                        👀 看答案
+                    </button>
+
+                    <button id="next-btn" onclick="nextLevel()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs sm:text-sm py-1.5 px-3 rounded-lg font-bold shadow-sm active:translate-y-[2px] transition-all">下一题 ▶</button>
+                </div>
+
+                <div class="w-full bg-blue-50 border-2 border-blue-200 rounded-xl p-3 sm:p-4 mb-4 shrink-0 shadow-sm relative">
+                    <div id="question-text" class="text-gray-800 font-bold text-base sm:text-lg mb-2 leading-relaxed">
+                        Loading question...
+                    </div>
+                    <div id="translation-text" class="text-gray-500 font-medium text-sm sm:text-base italic mt-1">
+                        (Loading translation...)
+                    </div>
+                </div>
+                
+                <div id="options-grid" class="grid grid-cols-2 gap-3 sm:gap-4 w-full h-full pb-2">
+                </div>
+                
+            </div>
+        </div>
+        
+        <!-- 结算画面 -->
+        <div id="victory-screen" class="hidden absolute inset-0 bg-black/90 z-50 flex flex-col items-center justify-center text-center p-8">
+            <!-- 皮卡丘跳出容器 (高清HD版) -->
+            <div class="relative flex flex-col items-center mb-8 h-40 justify-end mt-12">
+                <div id="pikachu-speech" class="absolute -top-10 opacity-0 bg-white text-yellow-600 font-black px-5 py-2 rounded-2xl border-4 border-yellow-400 shadow-lg transform transition-all duration-500 z-10 whitespace-nowrap text-3xl">
+                    Pika Pika! ✨
+                    <div class="absolute -bottom-3 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[12px] border-t-yellow-400"></div>
+                </div>
+                <!-- 替换为高清官方大图 -->
+                <img id="victory-pikachu" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" class="h-32 object-contain drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)] opacity-0" alt="Pikachu HD">
+            </div>
+            <h1 class="text-5xl font-black text-yellow-400 mb-4 drop-shadow-[0_4px_4px_rgba(255,0,0,0.8)]">恭喜通关！</h1>
+            <p class="text-xl text-white mb-8 font-bold">你已成功击败所有野生宝可梦！</p>
+            <button onclick="location.reload()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-full border-4 border-white shadow-[0_6px_0_#1e3a8a] active:shadow-[0_0px_0_#1e3a8a] active:translate-y-[6px] transition-all text-xl uppercase tracking-widest">
+                重新开始
+            </button>
+        </div>
+
+        <div id="game-over-screen" class="hidden absolute inset-0 bg-red-900/90 z-50 flex flex-col items-center justify-center text-center p-8">
+            <div class="text-8xl mb-4 animate-pulse">💀</div>
+            <h1 class="text-5xl font-black text-white mb-4 drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)]">战斗失败！</h1>
+            <p id="game-over-text" class="text-xl text-red-200 mb-8 font-bold">你的宝可梦 失去了战斗能力...</p>
+            <button onclick="location.reload()" class="bg-gray-800 hover:bg-gray-700 text-white font-bold py-3 px-8 rounded-full border-4 border-gray-500 shadow-[0_6px_0_#1f2937] active:shadow-[0_0px_0_#1f2937] active:translate-y-[6px] transition-all text-xl uppercase tracking-widest">
+                再试一次
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ================= 音频与控制逻辑 =================
+        const audioUrlBase = "https://play.pokemonshowdown.com/audio";
+        const bgm = new Audio(`${audioUrlBase}/hgss-johto-trainer.mp3`);
+        bgm.loop = true; 
+
+        const sfxHit = new Audio(`${audioUrlBase}/sfx/tackle.mp3`);
+        const sfxDamage = new Audio(`${audioUrlBase}/sfx/notveryeffective.mp3`);
+        const sfxHeal = new Audio(`${audioUrlBase}/sfx/recover.mp3`);
+        const sfxFaint = new Audio(`${audioUrlBase}/sfx/faint.mp3`);
+        const sfxVictory = new Audio(`${audioUrlBase}/hgss-victory-trainer.mp3`);
+        const sfxPika = new Audio(`${audioUrlBase}/cries/pikachu.mp3`); // 全局预加载皮卡丘叫声
+        
+        let playerCryAudio = null; 
+
+        let isMuted = false;
+        let globalVolume = 0.5;
+        let audioCtx = null;
+        let alarmInterval = null;
+
+        // 声音面板折叠/展开逻辑
+        function toggleAudioPanel() {
+            const ctrl = document.getElementById('audio-controls');
+            if (ctrl.classList.contains('hidden')) {
+                ctrl.classList.remove('hidden');
+                ctrl.classList.add('flex');
+            } else {
+                ctrl.classList.add('hidden');
+                ctrl.classList.remove('flex');
+            }
+        }
+
+        function playSingleBeep() {
+            if(isMuted || globalVolume === 0 || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.type = 'square'; 
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime); 
+            gainNode.gain.setValueAtTime(globalVolume * 0.1, audioCtx.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.15); 
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.15);
+        }
+
+        function playLowHpBeep() {
+            playSingleBeep();
+            setTimeout(playSingleBeep, 200); 
+        }
+
+        function checkLowHpAlarm() {
+            if (playerHp > 0 && playerHp <= 20) {
+                if (!alarmInterval) {
+                    playLowHpBeep(); 
+                    alarmInterval = setInterval(playLowHpBeep, 1200); 
+                }
+            } else {
+                if (alarmInterval) {
+                    clearInterval(alarmInterval);
+                    alarmInterval = null;
+                }
+            }
+        }
+
+        const muteBtn = document.getElementById('mute-btn');
+        const volumeSlider = document.getElementById('volume-slider');
+
+        function applyVolume() {
+            const currentVol = isMuted ? 0 : globalVolume;
+            bgm.volume = currentVol * 0.3; 
+            sfxHit.volume = currentVol;
+            sfxDamage.volume = currentVol;
+            sfxHeal.volume = currentVol;
+            sfxFaint.volume = currentVol;
+            sfxVictory.volume = currentVol;
+            sfxPika.volume = currentVol; // 同步皮卡丘音量
+            if(playerCryAudio) playerCryAudio.volume = currentVol;
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            muteBtn.innerText = isMuted ? "🔇" : "🔊";
+            applyVolume();
+        }
+
+        function changeVolume(val) {
+            globalVolume = parseFloat(val);
+            if (globalVolume > 0 && isMuted) {
+                isMuted = false; 
+                muteBtn.innerText = "🔊";
+            } else if (globalVolume === 0) {
+                isMuted = true;
+                muteBtn.innerText = "🔇";
+            }
+            applyVolume();
+        }
+
+        function playSfx(audioObj) {
+            if (!isMuted && globalVolume > 0) {
+                audioObj.volume = globalVolume; 
+                audioObj.currentTime = 0; 
+                audioObj.play().catch(e => console.log("Audio blocked."));
+            }
+        }
+        applyVolume();
+
+        // ================= 20道 进阶难度大自然与写话词汇题 (高难度) =================
+        const questions = [
+            { q: "大自然充满了许多___的秘密。", t: "(Nature is full of many [wonderful] secrets.)", options: ["奇妙", "可怕", "普通", "无聊"], correct: "奇妙", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/bulbasaur.gif", enemyName: "Bulbasaur" },
+            { q: "请___观察这幅图，并写下你的发现。", t: "(Please observe this picture [carefully] and write down your findings.)", options: ["仔细", "随便", "马虎", "粗心"], correct: "仔细", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/squirtle.gif", enemyName: "Squirtle" },
+            { q: "阅读故事可以培养孩子们的___。", t: "(Reading stories can cultivate children's [imagination].)", options: ["想象力", "记忆力", "注意力", "观察力"], correct: "想象力", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/pidgey.gif", enemyName: "Pidgey" },
+            { q: "春天到了，刚发芽的树叶呈现出___的颜色。", t: "(Spring has arrived, the newly sprouted leaves present a [tender green] color.)", options: ["嫩绿", "枯黄", "深黑", "火红"], correct: "嫩绿", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/rattata.gif", enemyName: "Rattata" },
+            
+            // 毒系首领
+            { q: "这块土地非常___，很适合种植蔬菜。", t: "(This land is very [soft and loose], making it suitable for planting vegetables.)", options: ["松软", "坚硬", "干燥", "冰冷"], correct: "松软", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/ekans.gif", enemyName: "Ekans", 
+              entryEffect: { dmg: 10, msg: "剧毒偷袭! -10 HP", color: "text-purple-500" } },
+              
+            // 电系首领
+            { q: "小鸟在树枝间自由地___。", t: "(The birds are [shuttling] freely among the branches.)", options: ["穿梭", "停留", "睡觉", "掉落"], correct: "穿梭", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/pikachu.gif", enemyName: "Pikachu",
+              entryEffect: { dmg: 15, msg: "电击麻痹! -15 HP", color: "text-yellow-400" } },
+              
+            { q: "看到这个意想不到的结果，大家都感到非常___。", t: "(Seeing this unexpected result, everyone felt very [surprised].)", options: ["惊讶", "平静", "愤怒", "无聊"], correct: "惊讶", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/jigglypuff.gif", enemyName: "Jigglypuff" },
+            { q: "请按照事情发展的___把句子排好。", t: "(Please arrange the sentences according to the [sequence] of events.)", options: ["顺序", "倒序", "混乱", "方向"], correct: "顺序", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/meowth.gif", enemyName: "Meowth" },
+            { q: "他为大家___了一个非常感人的故事。", t: "(He [narrated] a very touching story for everyone.)", options: ["讲述", "抄写", "隐瞒", "忘记"], correct: "讲述", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/psyduck.gif", enemyName: "Psyduck" },
+            { q: "在这场暴风雨中，他们___，共同渡过了难关。", t: "(In this storm, they [stood together through thick and thin] and overcame the difficulties together.)", options: ["风雨同舟", "各奔东西", "幸灾乐祸", "袖手旁观"], correct: "风雨同舟", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/growlithe.gif", enemyName: "Growlithe" },
+            { q: "我们要学会写出___的句子。", t: "(We must learn to write [coherent] sentences.)", options: ["通顺", "复杂", "奇怪", "错误"], correct: "通顺", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/poliwag.gif", enemyName: "Poliwag" },
+            
+            // 超能系首领
+            { q: "科学家在森林里有了一个重大的___。", t: "(The scientist made a major [discovery] in the forest.)", options: ["发现", "发明", "损失", "秘密"], correct: "发现", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/abra.gif", enemyName: "Abra",
+              entryEffect: { dmg: 10, msg: "念力突袭! -10 HP", color: "text-pink-500" } },
+              
+            { q: "这部电影的情节非常___，让许多观众流下了眼泪。", t: "(The plot of this movie is very [touching], causing many viewers to shed tears.)", options: ["动人", "好笑", "恐怖", "平淡"], correct: "动人", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/machop.gif", enemyName: "Machop" },
+            { q: "遇到大雨时，小动物们跑到山洞里___。", t: "(When encountering heavy rain, the small animals ran into the cave to [take shelter].)", options: ["躲避", "玩耍", "洗澡", "迎接"], correct: "躲避", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/tentacool.gif", enemyName: "Tentacool" },
+            { q: "我们要___自己的优势，争取取得好成绩。", t: "(We should [bring into play] our strengths and strive for good results.)", options: ["发挥", "隐藏", "放弃", "忽略"], correct: "发挥", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/geodude.gif", enemyName: "Geodude" },
+            { q: "春天，种子终于从泥土里___了小脑袋。", t: "(In spring, the seed finally [popped out] its little head from the soil.)", options: ["探出", "缩回", "埋进", "掉下"], correct: "探出", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/slowpoke.gif", enemyName: "Slowpoke" },
+            { q: "时间就像___一样，悄悄地改变着一切。", t: "(Time is like [magic], quietly changing everything.)", options: ["魔法", "机器", "流水", "微风"], correct: "魔法", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/magnemite.gif", enemyName: "Magnemite" },
+            
+            // 幽灵系首领
+            { q: "你能告诉我这里昨天___了什么事情吗？", t: "(Can you tell me what [happened] here yesterday?)", options: ["发生", "出现", "消失", "错过"], correct: "发生", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/haunter.gif", enemyName: "Haunter",
+              entryEffect: { dmg: 15, msg: "催眠吸血! -15 HP", color: "text-purple-600" } },
+              
+            { q: "老鹰在天空中___地飞翔。", t: "(The eagle is flying [freely] in the sky.)", options: ["自由", "缓慢", "艰难", "痛苦"], correct: "自由", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/snorlax.gif", enemyName: "Snorlax" },
+            
+            // 最终Boss超梦
+            { q: "我们应该团结一致，共同___眼前的困难。", t: "(We should unite and [overcome] the difficulties before us together.)", options: ["克服", "逃避", "制造", "增加"], correct: "克服", enemySprite: "https://play.pokemonshowdown.com/sprites/xyani/mewtwo.gif", enemyName: "Mewtwo",
+              entryEffect: { dmg: 25, msg: "精神强压! -25 HP", color: "text-fuchsia-500" } }
+        ];
+
+        let currentLevel = 0;
+        let isAnimating = false; 
+        let mistakeCount = 0; 
+        let playerHp = 100; 
+        let comboCount = 0; 
+        let potionCount = 0; 
+        let playerName = "";
+        let playerSpriteUrl = "";
+
+        const elLevel = document.getElementById("level-display");
+        const elQuestionText = document.getElementById("question-text");
+        const elTranslationText = document.getElementById("translation-text");
+        const elOptionsGrid = document.getElementById("options-grid");
+        const elShowAnswerBtn = document.getElementById("show-answer-btn");
+        
+        const elPokeball = document.getElementById("pokeball");
+        const elPlayer = document.getElementById("player");
+        
+        const elPlayerNameDisplay = document.getElementById("player-name-display");
+        const elPlayerHpBar = document.getElementById("player-hp-bar");
+        const elComboDisplay = document.getElementById("combo-display");
+        const elPotionBtn = document.getElementById("potion-btn");
+        const elPotionCount = document.getElementById("potion-count");
+        const elEnemy = document.getElementById("enemy");
+        const elEnemyName = document.getElementById("enemy-name");
+        const elEnemyLevel = document.getElementById("enemy-level");
+        const elEnemyHp = document.getElementById("enemy-hp-bar");
+        const elHitEffectEnemy = document.getElementById("hit-effect-enemy");
+        const elHitEffectPlayer = document.getElementById("hit-effect-player");
+        const elPotionEffect = document.getElementById("potion-effect"); 
+        const elUiLayer = document.getElementById("ui-layer");
+        const elVictory = document.getElementById("victory-screen");
+        const elGameOver = document.getElementById("game-over-screen");
+        const elGameOverText = document.getElementById("game-over-text");
+        const elPrevBtn = document.getElementById("prev-btn");
+        const elNextBtn = document.getElementById("next-btn");
+        const elSelectScreen = document.getElementById("character-select-screen");
+
+        function shuffle(array) {
+            let currentIndex = array.length,  randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        // ================= 游戏开场动画流程控制 =================
+        function startGame(name, spriteUrl, cryUrl) {
+            isAnimating = true;
+            playerName = name;
+            playerSpriteUrl = spriteUrl;
+
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            playerCryAudio = new Audio(cryUrl);
+
+            elSelectScreen.style.opacity = "0";
+            setTimeout(() => elSelectScreen.classList.add("hidden"), 500);
+
+            elPlayerNameDisplay.innerText = playerName;
+            elPlayer.src = playerSpriteUrl;
+            elGameOverText.innerText = `${playerName} 失去了战斗能力...`;
+            
+            elEnemy.src = questions[0].enemySprite;
+            elEnemyName.innerText = questions[0].enemyName;
+            elEnemyLevel.innerText = "Lv.45";
+
+            elQuestionText.innerHTML = "去吧，<span class='text-blue-600'>" + playerName + "</span>！就决定是你了！";
+            elTranslationText.innerText = "(Go, " + playerName + "! I choose you!)";
+            elOptionsGrid.innerHTML = "";
+            elPrevBtn.style.visibility = "hidden";
+            elNextBtn.style.visibility = "hidden";
+            elShowAnswerBtn.classList.add("hidden");
+
+            // 第一人称抛出精灵球动画
+            setTimeout(() => {
+                elPokeball.classList.remove("hidden");
+                elPokeball.classList.add("anim-throw");
+                
+                setTimeout(() => {
+                    elPokeball.classList.add("hidden");
+                    elPokeball.classList.remove("anim-throw");
+                    
+                    elPlayer.classList.add("anim-spawn");
+                    playSfx(playerCryAudio); 
+
+                    setTimeout(() => {
+                        elPlayer.classList.remove("anim-spawn");
+                        elPlayer.style.opacity = "1";
+                        
+                        if (!isMuted) bgm.play().catch(e => console.log(e));
+                        
+                        isAnimating = false;
+                        loadLevel(); 
+                    }, 800); 
+                }, 600); 
+            }, 500); 
+        }
+
+        // ================= 关卡加载 =================
+        function loadLevel() {
+            if (currentLevel >= questions.length) {
+                bgm.pause(); 
+                playSfx(sfxVictory); 
+                elVictory.classList.remove("hidden");
+
+                // 皮卡丘跳出彩蛋触发逻辑
+                const pikaImg = document.getElementById('victory-pikachu');
+                const pikaSpeech = document.getElementById('pikachu-speech');
+                
+                pikaImg.classList.add('anim-pika-jump');
+                
+                setTimeout(() => {
+                    playSfx(sfxPika); // 播放预加载好的 Pika 叫声
+                    pikaSpeech.style.opacity = '1';
+                    pikaSpeech.style.transform = 'translateY(-10px)';
+                }, 600); // 在皮卡丘落地时弹出气泡发声
+
+                return;
+            }
+
+            const q = questions[currentLevel];
+            elLevel.innerText = currentLevel + 1;
+            
+            elQuestionText.innerHTML = `${currentLevel + 1}. ${q.q.replace("___", "<span id='blank-space' class='inline-block border-b-2 border-gray-500 w-16 text-center text-blue-600 font-black'>&nbsp;&nbsp;&nbsp;</span>")}`;
+            elTranslationText.innerText = q.t;
+            
+            elEnemy.src = q.enemySprite;
+            elEnemyName.innerText = q.enemyName;
+            elEnemyLevel.innerText = "Lv." + (45 + currentLevel);
+
+            updatePlayerHpBar();
+            updateComboUI();
+            
+            elPrevBtn.style.visibility = currentLevel === 0 ? "hidden" : "visible";
+            elNextBtn.style.visibility = currentLevel === questions.length - 1 ? "hidden" : "visible";
+
+            mistakeCount = 0; 
+            elShowAnswerBtn.classList.add("hidden"); 
+
+            elEnemy.classList.remove("anim-faint");
+            elEnemyHp.style.width = "100%";
+            elEnemyHp.classList.replace("bg-red-500", "bg-green-500");
+            
+            elOptionsGrid.innerHTML = "";
+            let shuffledOptions = shuffle([...q.options]); 
+            
+            shuffledOptions.forEach(opt => {
+                const btn = document.createElement("button");
+                btn.innerText = opt;
+                btn.className = "w-full h-full bg-white border-4 border-gray-300 text-gray-800 text-lg sm:text-xl font-bold rounded-xl shadow-[0_4px_0_#d1d5db] active:shadow-[0_0px_0_#d1d5db] active:translate-y-[4px] hover:bg-gray-50 transition-all flex items-center justify-center";
+                btn.onclick = () => checkAnswer(opt, btn, q.correct);
+                elOptionsGrid.appendChild(btn);
+            });
+
+            // 触发敌人出场异常状态 (首领关卡专用)
+            if (q.entryEffect && currentLevel !== 0) {
+                isAnimating = true; 
+                
+                setTimeout(() => {
+                    let safeEnemyName = q.enemyName.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    let enemyCry = new Audio(`https://play.pokemonshowdown.com/audio/cries/${safeEnemyName}.mp3`);
+                    playSfx(enemyCry);
+
+                    elEnemy.classList.add("anim-enemy-attack");
+                    
+                    setTimeout(() => {
+                        playSfx(sfxDamage);
+                        elPlayer.classList.add("anim-damage");
+                        playerHp -= q.entryEffect.dmg;
+                        if (playerHp < 0) playerHp = 0;
+                        updatePlayerHpBar();
+                        elUiLayer.classList.add("anim-ui-shake"); 
+
+                        elHitEffectPlayer.innerText = q.entryEffect.msg;
+                        elHitEffectPlayer.className = `absolute bottom-[20%] left-[25%] transform -translate-x-1/2 text-2xl sm:text-4xl font-black ${q.entryEffect.color} drop-shadow-[0_0_10px_black] italic opacity-100 scale-100 transition-all duration-300 z-40 pointer-events-none whitespace-nowrap`;
+                        
+                        setTimeout(() => {
+                            elUiLayer.classList.remove("anim-ui-shake");
+                            elPlayer.classList.remove("anim-damage");
+                            elEnemy.classList.remove("anim-enemy-attack");
+
+                            elHitEffectPlayer.style.opacity = "0";
+                            elHitEffectPlayer.style.transform = "translate(-50%, -50%) scale(0.5)";
+                            setTimeout(() => {
+                                elHitEffectPlayer.className = "absolute bottom-[20%] left-[25%] transform -translate-x-1/2 text-5xl font-black text-red-500 drop-shadow-[0_0_15px_black] italic opacity-0 scale-50 transition-all duration-300 z-40 pointer-events-none whitespace-nowrap";
+                                elHitEffectPlayer.innerText = "OUCH! 💢";
+                                isAnimating = false;
+                                
+                                if (playerHp <= 0) {
+                                    bgm.pause();
+                                    playSfx(sfxFaint); 
+                                    elGameOver.classList.remove("hidden");
+                                }
+                            }, 300);
+                        }, 800);
+                    }, 300);
+                }, 600); 
+            }
+        }
+
+        function updateComboUI() {
+            elComboDisplay.innerText = comboCount;
+            if (potionCount > 0) {
+                elPotionBtn.classList.remove("hidden");
+                elPotionCount.innerText = potionCount;
+            } else {
+                elPotionBtn.classList.add("hidden");
+            }
+        }
+
+        function usePotion() {
+            if (isAnimating || potionCount <= 0 || playerHp >= 100) return;
+            
+            potionCount--;
+            playerHp = Math.min(100, playerHp + 30);
+            updatePlayerHpBar();
+            updateComboUI();
+            
+            playSfx(sfxHeal); 
+            elPlayer.classList.add("anim-heal");
+            elPotionEffect.innerText = "🧪 +30 HP!";
+            elPotionEffect.style.opacity = "1";
+            elPotionEffect.style.transform = "translate(-50%, -60px) scale(1)";
+            
+            setTimeout(() => {
+                elPlayer.classList.remove("anim-heal");
+                elPotionEffect.style.opacity = "0";
+                elPotionEffect.style.transform = "translate(-50%, 0) scale(0.5)";
+            }, 1000);
+        }
+
+        function updatePlayerHpBar() {
+            elPlayerHpBar.style.width = playerHp + "%";
+            elPlayerHpBar.className = "h-full w-full shadow-[inset_0_-3px_0_rgba(0,0,0,0.2)] transition-all duration-300 " + 
+                (playerHp > 50 ? "bg-blue-500" : playerHp > 20 ? "bg-yellow-400" : "bg-red-500");
+                
+            checkLowHpAlarm(); 
+        }
+
+        function checkAnswer(selectedOpt, btnElement, correctOpt) {
+            if(isAnimating) return;
+            
+            if (selectedOpt === correctOpt) {
+                isAnimating = true;
+                comboCount++; 
+                
+                btnElement.classList.replace("border-gray-300", "border-green-500");
+                btnElement.classList.replace("text-gray-800", "text-green-600");
+                btnElement.classList.replace("bg-white", "bg-green-50");
+                btnElement.classList.replace("shadow-[0_4px_0_#d1d5db]", "shadow-[0_4px_0_#22c55e]");
+                document.getElementById('blank-space').innerText = correctOpt;
+                
+                if (comboCount >= 3) {
+                    potionCount++;
+                    comboCount = 0; 
+                    updateComboUI();
+                    
+                    playSfx(sfxHeal); 
+                    elPotionEffect.innerText = "🧪 获得伤药!";
+                    elPotionEffect.style.opacity = "1";
+                    elPotionEffect.classList.add("anim-item-pop");
+                    
+                    setTimeout(() => {
+                        elPotionEffect.classList.remove("anim-item-pop");
+                        elPotionEffect.style.opacity = "0";
+                    }, 1500);
+                } else {
+                    updateComboUI();
+                }
+
+                if (playerCryAudio) playSfx(playerCryAudio);
+
+                elPlayer.classList.add("anim-attack");
+                
+                setTimeout(() => {
+                    playSfx(sfxHit); 
+                    elEnemy.classList.add("anim-damage");
+                    elEnemyHp.classList.replace("bg-green-500", "bg-red-500");
+                    elEnemyHp.style.width = "0%";
+                    
+                    elHitEffectEnemy.style.opacity = "1";
+                    elHitEffectEnemy.style.transform = "translate(-50%, -50%) scale(1)";
+
+                    setTimeout(() => {
+                        elEnemy.classList.remove("anim-damage");
+                        elEnemy.classList.add("anim-faint"); 
+                        elHitEffectEnemy.style.opacity = "0";
+                        elHitEffectEnemy.style.transform = "translate(-50%, -50%) scale(0.5)";
+                        
+                        playSfx(sfxFaint); 
+                        setTimeout(() => {
+                            elPlayer.classList.remove("anim-attack");
+                            currentLevel++;
+                            isAnimating = false;
+                            loadLevel(); 
+                        }, 1000);
+                        
+                    }, 500); 
+                }, 300); 
+
+            } 
+            else {
+                mistakeCount++; 
+                comboCount = 0; 
+                updateComboUI();
+                isAnimating = true;
+
+                btnElement.classList.replace("border-gray-300", "border-red-500");
+                btnElement.classList.replace("text-gray-800", "text-red-600");
+                btnElement.classList.replace("shadow-[0_4px_0_#d1d5db]", "shadow-[0_4px_0_#ef4444]");
+                
+                let safeEnemyName = questions[currentLevel].enemyName.toLowerCase().replace(/[^a-z0-9]/g, '');
+                let enemyCry = new Audio(`https://play.pokemonshowdown.com/audio/cries/${safeEnemyName}.mp3`);
+                playSfx(enemyCry);
+
+                elEnemy.classList.add("anim-enemy-attack");
+                
+                setTimeout(() => {
+                    playSfx(sfxDamage); 
+                    elPlayer.classList.add("anim-damage");
+                    playerHp -= 15; 
+                    if (playerHp < 0) playerHp = 0;
+                    updatePlayerHpBar();
+
+                    elUiLayer.classList.add("anim-ui-shake"); 
+                    elHitEffectPlayer.style.opacity = "1";
+                    elHitEffectPlayer.style.transform = "translate(-50%, -50%) scale(1)";
+                    
+                    setTimeout(() => {
+                        elUiLayer.classList.remove("anim-ui-shake");
+                        elPlayer.classList.remove("anim-damage");
+                        elEnemy.classList.remove("anim-enemy-attack");
+
+                        elHitEffectPlayer.style.opacity = "0";
+                        elHitEffectPlayer.style.transform = "translate(-50%, -50%) scale(0.5)";
+                        
+                        isAnimating = false;
+
+                        if (playerHp <= 0) {
+                            bgm.pause();
+                            playSfx(sfxFaint); 
+                            elGameOver.classList.remove("hidden");
+                        } else if (mistakeCount >= 1) {
+                            elShowAnswerBtn.classList.remove("hidden");
+                        }
+                    }, 500);
+                }, 300);
+            }
+        }
+
+        function showAnswer() {
+            const q = questions[currentLevel];
+            const blankSpace = document.getElementById('blank-space');
+            blankSpace.innerText = q.correct;
+            blankSpace.classList.add("text-yellow-600");
+            
+            const buttons = elOptionsGrid.querySelectorAll('button');
+            buttons.forEach(btn => {
+                if(btn.innerText === q.correct) {
+                    btn.classList.replace("border-gray-300", "border-yellow-400");
+                    btn.classList.add("bg-yellow-50", "text-yellow-700");
+                }
+            });
+            elShowAnswerBtn.classList.add("hidden"); 
+        }
+
+        function prevLevel() {
+            if (isAnimating) return;
+            if (currentLevel > 0) {
+                comboCount = 0; updateComboUI(); 
+                currentLevel--;
+                loadLevel();
+            }
+        }
+
+        function nextLevel() {
+            if (isAnimating) return;
+            if (currentLevel < questions.length - 1) {
+                comboCount = 0; updateComboUI(); 
+                currentLevel++;
+                loadLevel();
+            }
+        }
+    </script>
+</body>
+</html>
